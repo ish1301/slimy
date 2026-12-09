@@ -38,4 +38,4 @@ npm run dev
 
 `npm run dev` serves the game with Wrangler. The site is a static Cloudflare Worker. `public/` holds the page, styles, and scripts.
 
-Deploy the custom domain with `npm run deploy` after `npx wrangler login`.
+A push to `main` deploys [slimy.quizprint.ca](https://slimy.quizprint.ca). GitHub needs a `CLOUDFLARE_API_TOKEN` secret that can edit Workers. You can still deploy from this machine with `npm run deploy` after `npx wrangler login`.
