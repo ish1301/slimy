@@ -1,0 +1,41 @@
+# Slimy
+
+A snake game where you grow by eating animals and shrink by eating junk. Play it at [slimy.quizprint.ca](https://slimy.quizprint.ca).
+
+## Play
+
+You start at length 4. Arrow keys or WASD steer. On a phone, swipe the board or use the pad. P or Escape pauses. The best score and your snake’s look stay in this browser.
+
+Mice, birds, and frogs grow you by 1 and add 10 points. A longer snake moves faster. Cold drinks, ice cream, and donuts shrink you by 1, cost 5 points, and start a 5 second shock. Junk food also vanishes and pops up somewhere else.
+
+Eating junk again while shock is still running ends the run, even if you are long. Shrinking below 3 ends it too. Biting your own body ends it. Walls wrap: you leave one side and come back on the other.
+
+## Powers
+
+Orbs show up now and then. Only one is active at a time.
+
+| Power | What it does |
+| --- | --- |
+| Slip | Pass through your body for 4.5 seconds. |
+| Sprint | Move faster and double points from animals for 4.5 seconds. |
+| Shield | The next junk bite does not shrink you. |
+| Gobble | The next animal grows you by 3. |
+| Venom | The next junk bite grows you, scores 15, and clears shock. |
+| Lure | Animals crawl toward you for 4.5 seconds. |
+| Coil | Turn around. Your tail becomes the head. |
+| Molt | Clear shock immediately and grow by 1. |
+
+## Your snake
+
+On the start screen, pick Corn, Garter, Python, or King, or set your own body and mark colors. Patterns are saddles, stripes, blotches, speckles, and plain scales.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+`npm run dev` serves the game with Wrangler. The site is a static Cloudflare Worker. `public/` holds the page, styles, and scripts.
+
+Deploy the custom domain with `npm run deploy` after `npx wrangler login`.
