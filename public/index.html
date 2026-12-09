@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css" />
+    <link rel="stylesheet" href="css/style.css?v=6" />
   </head>
   <body>
     <main id="app">
@@ -18,13 +18,13 @@
           <h1>Slimy</h1>
           <p class="best">Best <strong id="best">0</strong></p>
         </div>
-        <p class="tag" id="tag">Eat the good stuff. Junk food shrinks you.</p>
+        <p class="tag" id="tag">Hunt the animals. Sweets and cold drinks shrink you.</p>
       </header>
 
       <canvas id="preview" width="520" height="180" aria-label="Preview of your snake"></canvas>
 
       <p class="rules" id="rules">
-        Healthy food grows you and speeds you up. Junk food shrinks you and starts a 5 second shock.
+        Mice, birds, and frogs grow you and speed you up. Cold drinks, ice cream, and donuts shrink you and start a 5 second shock. Junk food vanishes and pops up somewhere else.
         Eat junk again during shock, or shrink below 3, and you fall apart. Rare orbs: Slip, Sprint, Shield, and Gobble.
       </p>
 
@@ -55,21 +55,21 @@
       <section id="customize">
         <h2>Your snake</h2>
         <div class="presets" role="group" aria-label="Color presets">
-          <button class="preset" type="button" data-preset="lime">Lime</button>
-          <button class="preset" type="button" data-preset="grape">Grape</button>
-          <button class="preset" type="button" data-preset="toxic">Toxic</button>
-          <button class="preset" type="button" data-preset="bubblegum">Bubblegum</button>
+          <button class="preset" type="button" data-preset="corn">Corn</button>
+          <button class="preset" type="button" data-preset="garter">Garter</button>
+          <button class="preset" type="button" data-preset="python">Python</button>
+          <button class="preset" type="button" data-preset="king">King</button>
         </div>
         <div class="colors">
-          <label>Body <input id="body-color" type="color" value="#8dff6a" /></label>
-          <label>Stripe <input id="stripe-color" type="color" value="#145214" /></label>
+          <label>Body <input id="body-color" type="color" value="#d9783f" /></label>
+          <label>Marks <input id="stripe-color" type="color" value="#6e2e1c" /></label>
         </div>
-        <div class="styles" role="group" aria-label="Stripe style">
-          <button type="button" data-style="bands" aria-pressed="true">Bands</button>
-          <button type="button" data-style="spiral" aria-pressed="false">Spiral</button>
-          <button type="button" data-style="spots" aria-pressed="false">Spots</button>
-          <button type="button" data-style="belly" aria-pressed="false">Belly</button>
-          <button type="button" data-style="solid" aria-pressed="false">Solid</button>
+        <div class="styles" role="group" aria-label="Pattern">
+          <button type="button" data-style="saddles" aria-pressed="true">Saddles</button>
+          <button type="button" data-style="stripes" aria-pressed="false">Stripes</button>
+          <button type="button" data-style="blotches" aria-pressed="false">Blotches</button>
+          <button type="button" data-style="speckles" aria-pressed="false">Speckles</button>
+          <button type="button" data-style="scales" aria-pressed="false">Scales</button>
         </div>
       </section>
 
@@ -80,6 +80,6 @@
         <button class="pad-btn right" type="button" data-dir="1,0" aria-label="Right">→</button>
       </div>
     </main>
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=6"></script>
   </body>
 </html>

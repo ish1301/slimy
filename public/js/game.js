@@ -7,8 +7,8 @@ export const CAUSES = {
   tooFast: "Shrunk too fast",
 };
 
-const HEALTHY = ["berry", "leaf", "seed"];
-const JUNK = ["candy", "soda", "grease"];
+const HEALTHY = ["mouse", "bird", "frog"];
+const JUNK = ["drink", "icecream", "donut"];
 const POWERS = ["slip", "sprint", "shield", "gobble"];
 
 const SHOCK_SECONDS = 5;
@@ -30,6 +30,7 @@ export function createGame() {
     dir: { x: 1, y: 0 },
     queued: null,
     foods: [],
+    junkHolds: [],
     score: 0,
     growQueue: 0,
     shock: 0,
@@ -67,27 +68,32 @@ export function createGame() {
     });
   }
 
-  function pickCell(kind) {
+  function pickCell(kind, avoid) {
     const empties = emptyCells();
     if (!empties.length) return null;
+    let pool = empties;
     if (kind === "junk") {
       const strict = empties.filter((cell) => junkOk(cell, false));
-      if (strict.length) return pick(strict);
       const loose = empties.filter((cell) => junkOk(cell, true));
-      if (loose.length) return pick(loose);
+      pool = strict.length ? strict : loose.length ? loose : empties;
+      if (avoid) {
+        const far = pool.filter((cell) => manhattan(cell, avoid) >= 8);
+        if (far.length) pool = far;
+      }
     }
     const head = state.snake[0];
-    const away = empties.filter((cell) => manhattan(cell, head) > 2);
-    return pick(away.length ? away : empties);
+    const away = pool.filter((cell) => manhattan(cell, head) > 2);
+    return pick(away.length ? away : pool);
   }
 
-  function spawn(kind) {
-    const cell = pickCell(kind);
+  function spawn(kind, avoid) {
+    const cell = pickCell(kind, avoid);
     if (!cell) return false;
     if (kind === "healthy") {
       state.foods.push({ ...cell, kind, variant: pick(HEALTHY) });
     } else if (kind === "junk") {
-      state.foods.push({ ...cell, kind, variant: pick(JUNK) });
+      const ttl = 5 + Math.random() * 3;
+      state.foods.push({ ...cell, kind, variant: pick(JUNK), ttl, life: ttl });
     } else {
       state.foods.push({ ...cell, kind: "power", power: pick(POWERS) });
     }
@@ -101,10 +107,35 @@ export function createGame() {
       if (!spawn("healthy")) break;
     }
     guard = 0;
-    while (count("junk") < 2 && guard < 8) {
+    while (count("junk") + state.junkHolds.length < 2 && guard < 8) {
       guard += 1;
       if (!spawn("junk")) break;
     }
+  }
+
+  function ageJunk(delta) {
+    const expired = [];
+    for (const food of state.foods) {
+      if (food.kind !== "junk") continue;
+      food.ttl -= delta;
+      if (food.ttl <= 0) expired.push(food);
+    }
+    if (expired.length) {
+      const gone = new Set(expired);
+      state.foods = state.foods.filter((food) => !gone.has(food));
+      for (const food of expired) {
+        state.junkHolds.push({
+          wait: 0.85 + Math.random() * 0.95,
+          avoid: { x: food.x, y: food.y },
+        });
+      }
+    }
+    const waiting = [];
+    for (const hold of state.junkHolds) {
+      hold.wait -= delta;
+      if (hold.wait > 0 || !spawn("junk", hold.avoid)) waiting.push(hold.wait > 0 ? hold : { ...hold, wait: 0.35 });
+    }
+    state.junkHolds = waiting;
   }
 
   function maybeSpawnPower() {
@@ -216,6 +247,7 @@ export function createGame() {
     if (state.status !== "playing") return;
     const delta = Math.min(0.05, Math.max(0, dt));
     state.elapsed += delta;
+    ageJunk(delta);
     if (state.shock > 0) state.shock = Math.max(0, state.shock - delta);
     if (state.power?.time != null) {
       state.power.time -= delta;
@@ -249,6 +281,7 @@ export function createGame() {
     state.dir = { x: 1, y: 0 };
     state.queued = null;
     state.foods = [];
+    state.junkHolds = [];
     state.score = 0;
     state.growQueue = 0;
     state.shock = 0;

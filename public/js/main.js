@@ -1,18 +1,25 @@
-import { CAUSES, COLS, ROWS, createGame } from "./game.js";
+import { CAUSES, COLS, ROWS, createGame } from "./game.js?v=6";
 import { attachInput } from "./input.js";
-import { drawBoard, drawPreview } from "./render.js";
+import { drawBoard, drawPreview } from "./render.js?v=6";
 
-const LOOK_KEY = "slimy-look";
+const LOOK_KEY = "slimy-look-v2";
 const BEST_KEY = "slimy-best";
 
 const PRESETS = {
-  lime: { body: "#8dff6a", stripe: "#145214", style: "bands" },
-  grape: { body: "#d09bff", stripe: "#4a1d6e", style: "spiral" },
-  toxic: { body: "#e6ff4d", stripe: "#ff3d8a", style: "spots" },
-  bubblegum: { body: "#ff8ec8", stripe: "#fff6fb", style: "belly" },
+  corn: { body: "#d9783f", stripe: "#6e2e1c", style: "saddles" },
+  garter: { body: "#6d7a3e", stripe: "#f3e7a1", style: "stripes" },
+  python: { body: "#c2a36a", stripe: "#3d2918", style: "blotches" },
+  king: { body: "#2a241f", stripe: "#f4efe4", style: "saddles" },
 };
 
-const STYLES = ["bands", "spiral", "spots", "belly", "solid"];
+const STYLES = ["saddles", "stripes", "blotches", "speckles", "scales"];
+const STYLE_ALIASES = {
+  bands: "saddles",
+  spiral: "stripes",
+  spots: "blotches",
+  belly: "speckles",
+  solid: "scales",
+};
 const POWER_NAMES = { slip: "Slip", sprint: "Sprint", shield: "Shield", gobble: "Gobble" };
 
 const game = createGame();
@@ -55,13 +62,13 @@ let previewCtx = null;
 function loadLook() {
   try {
     const saved = JSON.parse(localStorage.getItem(LOOK_KEY) || "null");
-    if (!saved) return { ...PRESETS.lime };
-    const body = typeof saved.body === "string" && /^#[0-9a-fA-F]{6}$/.test(saved.body) ? saved.body.toLowerCase() : PRESETS.lime.body;
-    const stripe = typeof saved.stripe === "string" && /^#[0-9a-fA-F]{6}$/.test(saved.stripe) ? saved.stripe.toLowerCase() : PRESETS.lime.stripe;
-    const style = STYLES.includes(saved.style) ? saved.style : PRESETS.lime.style;
+    if (!saved) return { ...PRESETS.corn };
+    const body = typeof saved.body === "string" && /^#[0-9a-fA-F]{6}$/.test(saved.body) ? saved.body.toLowerCase() : PRESETS.corn.body;
+    const stripe = typeof saved.stripe === "string" && /^#[0-9a-fA-F]{6}$/.test(saved.stripe) ? saved.stripe.toLowerCase() : PRESETS.corn.stripe;
+    const style = STYLE_ALIASES[saved.style] || (STYLES.includes(saved.style) ? saved.style : PRESETS.corn.style);
     return { body, stripe, style };
   } catch {
-    return { ...PRESETS.lime };
+    return { ...PRESETS.corn };
   }
 }
 
@@ -96,6 +103,7 @@ function applyLookToForm() {
   }
   for (const button of els.presetButtons) {
     const preset = PRESETS[button.dataset.preset];
+    if (!preset) continue;
     const active = preset.body === look.body && preset.stripe === look.stripe && preset.style === look.style;
     button.classList.toggle("active", active);
   }

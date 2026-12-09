@@ -1,4 +1,4 @@
-import { COLS, ROWS } from "./game.js";
+import { COLS, ROWS } from "./game.js?v=6";
 
 function parseColor(color) {
   if (color.startsWith("#")) {
@@ -34,104 +34,129 @@ function roundRect(ctx, x, y, width, height, radius) {
   ctx.closePath();
 }
 
-function paintPattern(ctx, radius, style, stripe, turn) {
-  if (style === "solid") return;
+function paintPattern(ctx, radius, style, stripe, index) {
   ctx.save();
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.clip();
   ctx.fillStyle = stripe;
-  if (style === "bands") {
-    ctx.fillRect(-radius * 0.2, -radius, radius * 0.4, radius * 2);
-  } else if (style === "spiral") {
-    ctx.rotate(turn);
-    ctx.fillRect(-radius * 0.16, -radius, radius * 0.32, radius * 2);
-  } else if (style === "spots") {
-    const spots = [
-      [0.22, -0.18],
-      [-0.24, 0.08],
-      [0.08, 0.32],
-    ];
-    for (const [sx, sy] of spots) {
+  if (style === "saddles" && index % 2 === 0) {
+    ctx.beginPath();
+    ctx.ellipse(0, -radius * 0.08, radius * 0.62, radius * 0.96, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = mix(stripe, "#000000", 0.28);
+    ctx.beginPath();
+    ctx.ellipse(0, -radius * 0.16, radius * 0.28, radius * 0.55, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === "stripes") {
+    ctx.fillRect(-radius, -radius * 0.18, radius * 2, radius * 0.36);
+    ctx.globalAlpha = 0.8;
+    ctx.fillRect(-radius, -radius * 0.58, radius * 2, radius * 0.1);
+    ctx.fillRect(-radius, radius * 0.46, radius * 2, radius * 0.1);
+    ctx.globalAlpha = 1;
+  } else if (style === "blotches") {
+    const flip = index % 2 === 0 ? 1 : -1;
+    ctx.beginPath();
+    ctx.ellipse(-radius * 0.08, -radius * 0.12 * flip, radius * 0.48, radius * 0.36, flip * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(radius * 0.28, radius * 0.22 * flip, radius * 0.26, radius * 0.2, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (style === "speckles") {
+    for (let i = 0; i < 8; i += 1) {
+      const angle = index * 1.4 + i * 2.2;
       ctx.beginPath();
-      ctx.arc(sx * radius, sy * radius, radius * 0.22, 0, Math.PI * 2);
+      ctx.arc(Math.cos(angle) * radius * 0.48, Math.sin(angle * 1.35) * radius * 0.42, radius * (0.08 + (i % 3) * 0.03), 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (style === "belly") {
-    ctx.beginPath();
-    ctx.ellipse(0, radius * 0.34, radius * 0.7, radius * 0.3, 0, 0, Math.PI * 2);
-    ctx.fill();
   }
   ctx.restore();
 }
 
-function drawBlob(ctx, cx, cy, radius, angle, look, isHead, dir, turn) {
+function drawScales(ctx, radius, body) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.96, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.strokeStyle = mix(body, "#1a120c", 0.35);
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = Math.max(0.7, radius * 0.055);
+  const step = radius * 0.42;
+  for (let row = -3; row <= 3; row += 1) {
+    const y = row * step * 0.62;
+    const offset = row % 2 === 0 ? 0 : step * 0.5;
+    for (let col = -3; col <= 3; col += 1) {
+      ctx.beginPath();
+      ctx.arc(col * step + offset, y, step * 0.48, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
+function drawBlob(ctx, cx, cy, radius, angle, look, isHead, dir, index) {
   ctx.save();
   ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.scale(isHead ? 1.2 : 1.06, isHead ? 0.82 : 0.9);
 
-  const gradient = ctx.createRadialGradient(-radius * 0.35, -radius * 0.4, radius * 0.1, 0, 0, radius);
-  gradient.addColorStop(0, mix(look.body, "#ffffff", 0.62));
-  gradient.addColorStop(0.55, look.body);
-  gradient.addColorStop(1, mix(look.body, "#000000", 0.28));
+  const gradient = ctx.createRadialGradient(-radius * 0.15, -radius * 0.28, radius * 0.15, 0, radius * 0.05, radius);
+  gradient.addColorStop(0, mix(look.body, "#f3e2c4", 0.2));
+  gradient.addColorStop(0.62, look.body);
+  gradient.addColorStop(1, mix(look.body, "#1a120c", 0.38));
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.fillStyle = gradient;
   ctx.fill();
 
-  ctx.save();
-  ctx.rotate(angle);
-  paintPattern(ctx, radius, look.style, look.stripe, turn);
-  ctx.restore();
+  paintPattern(ctx, radius, look.style, look.stripe, index);
+  drawScales(ctx, radius, look.body);
 
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.lineWidth = Math.max(1.5, radius * 0.08);
-  ctx.strokeStyle = look.style === "solid" ? look.stripe : "rgba(0, 0, 0, 0.22)";
+  ctx.lineWidth = Math.max(1, radius * 0.05);
+  ctx.strokeStyle = "rgba(28, 18, 10, 0.35)";
   ctx.stroke();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.fillStyle = "rgba(255, 255, 255, 0.2)";
-  ctx.beginPath();
-  ctx.ellipse(-radius * 0.28, -radius * 0.32, radius * 0.42, radius * 0.24, -0.6, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
 
   if (isHead) {
-    const px = dir.x * radius * 0.16;
-    const py = dir.y * radius * 0.16;
-    const sideX = -dir.y * radius * 0.28;
-    const sideY = dir.x * radius * 0.28;
+    const sideX = -dir.y;
+    const sideY = dir.x;
     for (const sign of [-1, 1]) {
-      const ex = sideX * sign + dir.x * radius * 0.18;
-      const ey = sideY * sign + dir.y * radius * 0.18;
-      ctx.fillStyle = "#f4fff6";
+      const ex = sideX * sign * radius * 0.34 + dir.x * radius * 0.28;
+      const ey = sideY * sign * radius * 0.34 + dir.y * radius * 0.28;
+      ctx.fillStyle = mix(look.body, "#e7b15a", 0.72);
       ctx.beginPath();
-      ctx.arc(ex, ey, radius * 0.22, 0, Math.PI * 2);
+      ctx.ellipse(cx + ex, cy + ey, radius * 0.13, radius * 0.17, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = "#102018";
-      ctx.beginPath();
-      ctx.arc(ex + px, ey + py, radius * 0.11, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillStyle = "#1b140e";
+      ctx.fillRect(cx + ex - radius * 0.025, cy + ey - radius * 0.1, Math.max(1.2, radius * 0.05), radius * 0.2);
     }
   }
-
-  ctx.restore();
 }
 
 function drawFood(ctx, food, cell, time) {
   const cx = (food.x + 0.5) * cell;
   const cy = (food.y + 0.5) * cell;
-  const pulse = 1 + Math.sin(time * 4 + food.x * 1.7) * 0.06;
-  const radius = cell * 0.34 * pulse;
+  const pulse = 1 + Math.sin(time * 4 + food.x * 1.7) * 0.05;
+  let radius = cell * 0.46 * pulse;
 
   ctx.save();
   ctx.translate(cx, cy);
+  if (food.kind === "junk" && food.life) {
+    const age = Math.max(0, food.life - food.ttl);
+    radius *= 0.72 + 0.28 * Math.min(1, age / 0.2);
+    if (food.ttl < 1.2) ctx.globalAlpha = 0.72 + 0.28 * Math.abs(Math.sin(time * 16));
+  }
+  ctx.fillStyle = food.kind === "junk" ? "rgba(255, 45, 110, 0.34)" : "rgba(90, 200, 110, 0.28)";
+  if (food.kind === "healthy" || food.kind === "junk") {
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 1.28, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
   ctx.beginPath();
-  ctx.ellipse(0, cell * 0.18, radius * 0.8, radius * 0.32, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, radius * 0.72, radius * 0.85, radius * 0.28, 0, 0, Math.PI * 2);
   ctx.fill();
 
   if (food.kind === "healthy") drawHealthy(ctx, food.variant, radius);
@@ -140,77 +165,158 @@ function drawFood(ctx, food, cell, time) {
   ctx.restore();
 }
 
+function ink(ctx, radius) {
+  ctx.lineWidth = Math.max(1.5, radius * 0.1);
+  ctx.strokeStyle = "#1c140e";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.stroke();
+}
+
 function drawHealthy(ctx, variant, radius) {
-  if (variant === "leaf") {
-    ctx.fillStyle = "#37d36a";
+  if (variant === "bird") {
+    ctx.fillStyle = "#3d8ee8";
     ctx.beginPath();
-    ctx.ellipse(0, 0, radius * 0.95, radius * 0.55, -0.7, 0, Math.PI * 2);
+    ctx.ellipse(0, radius * 0.08, radius * 0.62, radius * 0.48, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#d9ffb0";
-    ctx.lineWidth = 1.5;
+    ink(ctx, radius);
+    ctx.fillStyle = "#f4f7fb";
     ctx.beginPath();
-    ctx.moveTo(-radius * 0.6, radius * 0.35);
-    ctx.lineTo(radius * 0.7, -radius * 0.4);
-    ctx.stroke();
+    ctx.ellipse(radius * 0.08, radius * 0.16, radius * 0.28, radius * 0.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f2c14e";
+    ctx.beginPath();
+    ctx.moveTo(radius * 0.5, radius * 0.02);
+    ctx.lineTo(radius * 0.95, radius * 0.14);
+    ctx.lineTo(radius * 0.48, radius * 0.26);
+    ctx.closePath();
+    ctx.fill();
+    ink(ctx, radius);
+    ctx.fillStyle = "#16324f";
+    ctx.beginPath();
+    ctx.arc(radius * 0.22, -radius * 0.02, radius * 0.08, 0, Math.PI * 2);
+    ctx.fill();
     return;
   }
-  if (variant === "seed") {
-    ctx.fillStyle = "#f0c14a";
+  if (variant === "frog") {
+    ctx.fillStyle = "#3dae4a";
     ctx.beginPath();
-    ctx.ellipse(0, 0, radius * 0.55, radius * 0.85, 0.4, 0, Math.PI * 2);
+    ctx.ellipse(0, radius * 0.12, radius * 0.72, radius * 0.5, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "#fff1b8";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, radius * 0.22, radius * 0.55, 0.4, 0, Math.PI * 2);
-    ctx.stroke();
+    ink(ctx, radius);
+    for (const side of [-1, 1]) {
+      ctx.fillStyle = "#f4fff6";
+      ctx.beginPath();
+      ctx.arc(side * radius * 0.28, -radius * 0.28, radius * 0.22, 0, Math.PI * 2);
+      ctx.fill();
+      ink(ctx, radius);
+      ctx.fillStyle = "#1c140e";
+      ctx.beginPath();
+      ctx.arc(side * radius * 0.3, -radius * 0.26, radius * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+    }
     return;
   }
-  ctx.fillStyle = "#ff4d6d";
+  ctx.strokeStyle = "#c98b93";
+  ctx.lineWidth = Math.max(1.5, radius * 0.1);
   ctx.beginPath();
-  ctx.arc(0, radius * 0.08, radius * 0.82, 0, Math.PI * 2);
+  ctx.moveTo(-radius * 0.55, radius * 0.15);
+  ctx.quadraticCurveTo(-radius * 1.15, radius * 0.7, -radius * 0.85, -radius * 0.15);
+  ctx.stroke();
+  ctx.fillStyle = "#8d8680";
+  ctx.beginPath();
+  ctx.ellipse(radius * 0.08, radius * 0.08, radius * 0.62, radius * 0.42, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#7CFF6B";
+  ink(ctx, radius);
+  ctx.fillStyle = "#f3b7c0";
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(side * radius * 0.22, -radius * 0.28, radius * 0.18, 0, Math.PI * 2);
+    ctx.fill();
+    ink(ctx, radius);
+  }
+  ctx.fillStyle = "#1c140e";
   ctx.beginPath();
-  ctx.ellipse(radius * 0.15, -radius * 0.75, radius * 0.28, radius * 0.16, 0.6, 0, Math.PI * 2);
+  ctx.arc(radius * 0.28, 0, radius * 0.07, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#e08996";
+  ctx.beginPath();
+  ctx.arc(radius * 0.55, radius * 0.08, radius * 0.08, 0, Math.PI * 2);
   ctx.fill();
 }
 
 function drawJunk(ctx, variant, radius) {
-  if (variant === "soda") {
-    ctx.fillStyle = "#5ec8ff";
+  if (variant === "icecream") {
+    ctx.fillStyle = "#e7b56a";
     ctx.beginPath();
-    ctx.moveTo(-radius * 0.55, -radius * 0.35);
-    ctx.lineTo(radius * 0.55, -radius * 0.35);
-    ctx.lineTo(radius * 0.38, radius * 0.75);
-    ctx.lineTo(-radius * 0.38, radius * 0.75);
+    ctx.moveTo(-radius * 0.42, radius * 0.05);
+    ctx.lineTo(0, radius * 0.95);
+    ctx.lineTo(radius * 0.42, radius * 0.05);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "#e8f7ff";
-    ctx.lineWidth = 2;
+    ink(ctx, radius);
+    ctx.strokeStyle = "#a8783c";
+    ctx.lineWidth = Math.max(1, radius * 0.06);
     ctx.beginPath();
-    ctx.moveTo(radius * 0.15, -radius * 0.35);
-    ctx.lineTo(radius * 0.45, -radius * 0.95);
+    ctx.moveTo(-radius * 0.22, radius * 0.28);
+    ctx.lineTo(radius * 0.18, radius * 0.28);
+    ctx.moveTo(-radius * 0.12, radius * 0.5);
+    ctx.lineTo(radius * 0.1, radius * 0.5);
     ctx.stroke();
+    ctx.fillStyle = "#f4d7b0";
+    ctx.beginPath();
+    ctx.arc(0, -radius * 0.02, radius * 0.38, 0, Math.PI * 2);
+    ctx.fill();
+    ink(ctx, radius);
+    ctx.fillStyle = "#ff7eb3";
+    ctx.beginPath();
+    ctx.arc(0, -radius * 0.38, radius * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ink(ctx, radius);
+    ctx.fillStyle = "#e23b4a";
+    ctx.beginPath();
+    ctx.arc(0, -radius * 0.68, radius * 0.1, 0, Math.PI * 2);
+    ctx.fill();
     return;
   }
-  if (variant === "grease") {
-    ctx.fillStyle = "#8a6a32";
+  if (variant === "donut") {
+    ctx.fillStyle = "#f2a3c7";
     ctx.beginPath();
-    ctx.arc(-radius * 0.2, radius * 0.05, radius * 0.62, 0, Math.PI * 2);
-    ctx.arc(radius * 0.28, -radius * 0.05, radius * 0.48, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius * 0.78, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "rgba(255, 220, 140, 0.45)";
+    ink(ctx, radius);
+    ctx.fillStyle = "#143024";
     ctx.beginPath();
-    ctx.arc(-radius * 0.28, -radius * 0.12, radius * 0.16, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius * 0.28, 0, Math.PI * 2);
     ctx.fill();
+    const sprinkles = ["#ffe14a", "#7ad7ff", "#fff", "#ff6b6b"];
+    sprinkles.forEach((color, index) => {
+      ctx.save();
+      ctx.rotate(index * 1.1);
+      ctx.fillStyle = color;
+      ctx.fillRect(radius * 0.38, -radius * 0.06, radius * 0.22, radius * 0.1);
+      ctx.restore();
+    });
     return;
   }
-  ctx.fillStyle = "#ff7ad1";
-  roundRect(ctx, -radius * 0.7, -radius * 0.42, radius * 1.4, radius * 0.84, radius * 0.2);
+  ctx.fillStyle = "#8fd8ff";
+  ctx.beginPath();
+  ctx.moveTo(-radius * 0.58, -radius * 0.35);
+  ctx.lineTo(radius * 0.58, -radius * 0.35);
+  ctx.lineTo(radius * 0.36, radius * 0.82);
+  ctx.lineTo(-radius * 0.36, radius * 0.82);
+  ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.fillRect(-radius * 0.16, -radius * 0.42, radius * 0.32, radius * 0.84);
+  ink(ctx, radius);
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.fillRect(-radius * 0.22, -radius * 0.08, radius * 0.2, radius * 0.18);
+  ctx.fillRect(radius * 0.06, radius * 0.16, radius * 0.18, radius * 0.16);
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = Math.max(1.6, radius * 0.1);
+  ctx.beginPath();
+  ctx.moveTo(radius * 0.12, -radius * 0.35);
+  ctx.lineTo(radius * 0.48, -radius * 1.02);
+  ctx.stroke();
 }
 
 function drawPower(ctx, type, radius, time) {
@@ -333,7 +439,7 @@ export function drawBoard(ctx, state, look) {
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
     ctx.strokeStyle = mix(painted.body, "#000000", 0.08);
-    ctx.lineWidth = cell * 0.78;
+    ctx.lineWidth = cell * 0.62;
     ctx.beginPath();
     state.snake.forEach((segment, index) => {
       const x = (segment.x + 0.5) * cell;
@@ -347,7 +453,8 @@ export function drawBoard(ctx, state, look) {
 
     for (let index = state.snake.length - 1; index >= 0; index -= 1) {
       const segment = state.snake[index];
-      const radius = cell * (index === 0 ? 0.46 : 0.4);
+      const along = index / Math.max(1, state.snake.length - 1);
+      const radius = cell * (index === 0 ? 0.5 : 0.44 - along * 0.1);
       drawBlob(
         ctx,
         (segment.x + 0.5) * cell,
@@ -357,7 +464,7 @@ export function drawBoard(ctx, state, look) {
         painted,
         index === 0,
         state.dir,
-        index * 0.7,
+        index,
       );
     }
   }
@@ -404,7 +511,7 @@ export function drawPreview(ctx, look, time) {
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
   ctx.strokeStyle = mix(look.body, "#000000", 0.08);
-  ctx.lineWidth = height * 0.42;
+  ctx.lineWidth = height * 0.34;
   ctx.beginPath();
   points.forEach((point, index) => {
     if (index === 0) ctx.moveTo(point.x, point.y);
@@ -419,6 +526,8 @@ export function drawPreview(ctx, look, time) {
     const source = index === points.length - 1 ? prev : point;
     const angle = Math.atan2(target.y - source.y, target.x - source.x);
     const isHead = index === points.length - 1;
-    drawBlob(ctx, point.x, point.y, height * (isHead ? 0.28 : 0.24), angle, look, isHead, { x: 1, y: 0 }, index * 0.75);
+    const along = index / (points.length - 1);
+    const radius = height * (isHead ? 0.3 : 0.18 + along * 0.06);
+    drawBlob(ctx, point.x, point.y, radius, angle, look, isHead, { x: Math.cos(angle), y: Math.sin(angle) }, index);
   });
 }
