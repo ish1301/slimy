@@ -9,14 +9,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="css/style.css?v=8" />
+    <link rel="stylesheet" href="css/style.css?v=10" />
   </head>
   <body>
     <main id="app">
       <header>
         <div class="title-row">
           <h1>Slimy</h1>
-          <p class="best">Best <strong id="best">0</strong></p>
+          <p class="best">Best <strong id="best">0</strong> <input id="best-name" class="best-name" maxlength="3" autocomplete="off" spellcheck="false" aria-label="Name for your best score" placeholder="YOU" /></p>
         </div>
         <p class="tag" id="tag">Hunt the animals. Sweets and cold drinks shrink you.</p>
       </header>
@@ -24,9 +24,8 @@
       <canvas id="preview" width="520" height="180" aria-label="Preview of your snake"></canvas>
 
       <p class="rules" id="rules">
-        Mice, birds, and frogs grow you and speed you up. Cold drinks, ice cream, and donuts shrink you and start a 5 second shock. Junk food vanishes and pops up somewhere else.
-        Eat junk again during shock, or shrink below 3, and you fall apart. Rare orbs: Slip, Sprint, Shield, Gobble, Venom, Lure, Coil, and Molt.
-        Venom turns the next junk into a meal. Lure pulls animals closer. Coil flips you around. Molt clears shock and grows you.
+        Animals grow you, and a streak of them scores more until junk breaks it. Rabbits and bugs run, and catching one grows you by 2. Cold drinks, ice cream, and donuts shrink you and start a 5 second shock. A faint ring shows where junk will return.
+        Eat junk again during shock, or shrink below 3, and you fall apart. Corn, Garter, Python, and King change the hunt. Rare orbs: Slip, Sprint, Shield, Gobble, Venom, Lure, Coil, and Molt.
       </p>
 
       <button class="btn primary" id="play" type="button">Play</button>
@@ -34,6 +33,7 @@
       <section id="play-area" hidden>
         <div class="hud" aria-live="polite">
           <span class="pill" id="score">Score 0</span>
+          <span class="pill" id="streak" hidden>Streak 1</span>
           <span class="pill" id="length">Length 4</span>
           <span class="pill shock" id="shock" hidden>Shock 5.0s</span>
           <span class="pill" id="power" hidden>Slip</span>
@@ -55,6 +55,7 @@
 
       <section id="customize">
         <h2>Your snake</h2>
+        <p class="hint" id="habitat-note">Corn hunts field mice and frogs.</p>
         <div class="presets" role="group" aria-label="Color presets">
           <button class="preset" type="button" data-preset="corn">Corn</button>
           <button class="preset" type="button" data-preset="garter">Garter</button>
@@ -81,6 +82,6 @@
         <button class="pad-btn right" type="button" data-dir="1,0" aria-label="Right">→</button>
       </div>
     </main>
-    <script type="module" src="js/main.js?v=8"></script>
+    <script type="module" src="js/main.js?v=10"></script>
   </body>
 </html>

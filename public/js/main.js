@@ -1,6 +1,7 @@
-import { CAUSES, COLS, ROWS, createGame } from "./game.js?v=8";
+import { CAUSES, COLS, ROWS, createGame } from "./game.js?v=10";
 import { attachInput } from "./input.js";
-import { drawBoard, drawPreview } from "./render.js?v=8";
+import { drawBoard, drawPreview } from "./render.js?v=10";
+import { createSound } from "./sound.js";
 
 const LOOK_KEY = "slimy-look-v2";
 const BEST_KEY = "slimy-best";
@@ -31,9 +32,19 @@ const POWER_NAMES = {
   molt: "Molt",
 };
 
+const HABITAT_NOTES = {
+  corn: "Corn hunts field mice and frogs. Rabbits and bugs run.",
+  garter: "Garter hunts a wetter board, with more frogs, birds, and bugs.",
+  python: "Python hunts larger prey. Junk stays put longer.",
+  king: "King finds fewer animals. Junk vanishes quickly.",
+};
+
 const game = createGame();
+const sound = createSound();
 let look = loadLook();
-let best = loadBest();
+let record = loadRecord();
+let best = record.score;
+let bestName = record.name;
 let screen = "start";
 let overlayMode = null;
 let recorded = false;
@@ -41,6 +52,9 @@ let recorded = false;
 const els = {
   tag: document.querySelector("#tag"),
   best: document.querySelector("#best"),
+  bestName: document.querySelector("#best-name"),
+  habitatNote: document.querySelector("#habitat-note"),
+  streak: document.querySelector("#streak"),
   preview: document.querySelector("#preview"),
   rules: document.querySelector("#rules"),
   play: document.querySelector("#play"),
@@ -81,9 +95,27 @@ function loadLook() {
   }
 }
 
-function loadBest() {
-  const value = Number(localStorage.getItem(BEST_KEY));
-  return Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+function cleanName(value) {
+  return String(value || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3);
+}
+
+function loadRecord() {
+  try {
+    const raw = localStorage.getItem(BEST_KEY);
+    if (!raw) return { score: 0, name: "" };
+    if (raw.startsWith("{")) {
+      const data = JSON.parse(raw);
+      const score = Number(data.score);
+      return {
+        score: Number.isFinite(score) && score > 0 ? Math.floor(score) : 0,
+        name: cleanName(data.name),
+      };
+    }
+    const value = Number(raw);
+    return { score: Number.isFinite(value) && value > 0 ? Math.floor(value) : 0, name: "" };
+  } catch {
+    return { score: 0, name: "" };
+  }
 }
 
 function saveLook() {
@@ -94,14 +126,27 @@ function saveLook() {
   }
 }
 
-function saveBest(score) {
-  best = score;
+function saveRecord() {
   els.best.textContent = String(best);
+  els.bestName.value = bestName;
   try {
-    localStorage.setItem(BEST_KEY, String(best));
+    localStorage.setItem(BEST_KEY, JSON.stringify({ score: best, name: bestName }));
   } catch {
     // Ignore storage failures and keep the score on screen.
   }
+}
+
+function currentHabitat() {
+  for (const [id, preset] of Object.entries(PRESETS)) {
+    if (preset.body === look.body && preset.stripe === look.stripe && preset.style === look.style) return id;
+  }
+  return "corn";
+}
+
+function showHabitat() {
+  const id = currentHabitat();
+  const custom = !(PRESETS[id].body === look.body && PRESETS[id].stripe === look.stripe && PRESETS[id].style === look.style);
+  els.habitatNote.textContent = custom ? "Custom colors hunt like Corn." : HABITAT_NOTES[id];
 }
 
 function applyLookToForm() {
@@ -126,6 +171,7 @@ function setLook(next) {
   };
   saveLook();
   applyLookToForm();
+  showHabitat();
 }
 
 function fitCanvas(canvas) {
@@ -205,7 +251,11 @@ function syncStatus() {
     if (!recorded) {
       recorded = true;
       isNewBest = game.state.score > best;
-      if (isNewBest) saveBest(game.state.score);
+      if (isNewBest) {
+        best = game.state.score;
+        saveRecord();
+        els.bestName.focus();
+      }
     }
     showOverlay("over", isNewBest);
   }
@@ -220,6 +270,12 @@ function powerLabel(power) {
 function updateHud() {
   const { state } = game;
   els.score.textContent = `Score ${state.score}`;
+  if (state.streak > 0) {
+    els.streak.hidden = false;
+    els.streak.textContent = `Streak ${state.streak}`;
+  } else {
+    els.streak.hidden = true;
+  }
   els.length.textContent = `Length ${state.snake.length}`;
   if (state.shock > 0) {
     els.shock.hidden = false;
@@ -238,13 +294,20 @@ function updateHud() {
 
 function beginRun() {
   recorded = false;
-  game.start();
+  sound.unlock();
+  game.start(currentHabitat());
   showPlaying();
   updateHud();
 }
 
-els.best.textContent = String(best);
+saveRecord();
 applyLookToForm();
+showHabitat();
+els.bestName.addEventListener("input", () => {
+  bestName = cleanName(els.bestName.value);
+  els.bestName.value = bestName;
+  saveRecord();
+});
 
 els.play.addEventListener("click", beginRun);
 els.again.addEventListener("click", beginRun);
@@ -282,6 +345,9 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!document.hidden) game.update(dt);
+  for (const name of game.state.sfx) sound.play(name);
+  game.state.sfx.length = 0;
+  if (game.state.status === "playing") sound.pulse(game.state.shock, now / 1000);
   syncStatus();
   if (!els.preview.hidden) {
     previewCtx = previewCtx || fitCanvas(els.preview);

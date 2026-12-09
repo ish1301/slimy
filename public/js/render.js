@@ -1,4 +1,4 @@
-import { COLS, ROWS } from "./game.js?v=8";
+import { COLS, ROWS } from "./game.js?v=10";
 
 function parseColor(color) {
   if (color.startsWith("#")) {
@@ -148,8 +148,15 @@ function drawFood(ctx, food, cell, time, power) {
     radius *= 0.72 + 0.28 * Math.min(1, age / 0.2);
     if (food.ttl < 1.2) ctx.globalAlpha = 0.72 + 0.28 * Math.abs(Math.sin(time * 16));
   }
+  if (food.flee) radius *= 1.15;
   const venom = food.kind === "junk" && power === "venom";
-  ctx.fillStyle = venom ? "rgba(180, 255, 70, 0.72)" : food.kind === "junk" ? "rgba(255, 45, 110, 0.34)" : "rgba(90, 200, 110, 0.28)";
+  ctx.fillStyle = venom
+    ? "rgba(180, 255, 70, 0.72)"
+    : food.kind === "junk"
+      ? "rgba(255, 45, 110, 0.34)"
+      : food.flee
+        ? "rgba(255, 196, 90, 0.38)"
+        : "rgba(90, 200, 110, 0.28)";
   if (food.kind === "healthy" || food.kind === "junk") {
     ctx.beginPath();
     ctx.arc(0, 0, radius * (venom ? 1.6 : 1.28), 0, Math.PI * 2);
@@ -175,6 +182,53 @@ function ink(ctx, radius) {
 }
 
 function drawHealthy(ctx, variant, radius) {
+  if (variant === "rabbit") {
+    ctx.fillStyle = "#f4efe6";
+    ctx.beginPath();
+    ctx.ellipse(-radius * 0.16, -radius * 0.42, radius * 0.1, radius * 0.32, -0.2, 0, Math.PI * 2);
+    ctx.ellipse(radius * 0.16, -radius * 0.42, radius * 0.1, radius * 0.32, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ink(ctx, radius);
+    ctx.fillStyle = "#d7b8a0";
+    ctx.beginPath();
+    ctx.ellipse(0, radius * 0.16, radius * 0.46, radius * 0.36, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ink(ctx, radius);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.arc(-radius * 0.36, radius * 0.16, radius * 0.12, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#1c140e";
+    ctx.beginPath();
+    ctx.arc(radius * 0.16, radius * 0.08, radius * 0.06, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
+  if (variant === "bug") {
+    ctx.strokeStyle = "#1c140e";
+    ctx.lineWidth = Math.max(1.4, radius * 0.08);
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.1, -radius * 0.2);
+    ctx.lineTo(-radius * 0.34, -radius * 0.55);
+    ctx.moveTo(radius * 0.1, -radius * 0.2);
+    ctx.lineTo(radius * 0.34, -radius * 0.55);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath();
+    ctx.ellipse(-radius * 0.28, radius * 0.02, radius * 0.22, radius * 0.12, -0.6, 0, Math.PI * 2);
+    ctx.ellipse(radius * 0.28, radius * 0.02, radius * 0.22, radius * 0.12, 0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#e0a84a";
+    ctx.beginPath();
+    ctx.ellipse(0, radius * 0.08, radius * 0.28, radius * 0.36, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ink(ctx, radius);
+    ctx.fillStyle = "#1c140e";
+    ctx.beginPath();
+    ctx.arc(0, -radius * 0.16, radius * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
   if (variant === "bird") {
     ctx.fillStyle = "#3d8ee8";
     ctx.beginPath();
@@ -439,27 +493,50 @@ function segmentAngle(snake, index, dir) {
   );
 }
 
+const BOARD_TINT = {
+  corn: ["#163c2e", "#071510", "rgba(176, 255, 190, 0.28)", "rgba(180, 255, 190, 0.06)"],
+  garter: ["#14586a", "#071820", "rgba(170, 230, 255, 0.34)", "rgba(170, 220, 255, 0.08)"],
+  python: ["#4a3420", "#140e0a", "rgba(255, 210, 150, 0.3)", "rgba(255, 210, 150, 0.07)"],
+  king: ["#22182e", "#07060c", "rgba(220, 200, 255, 0.24)", "rgba(200, 180, 255, 0.06)"],
+};
+
+function drawJunkGhost(ctx, hold, cell, time) {
+  if (!hold.cell) return;
+  const near = hold.wait < 0.4;
+  ctx.save();
+  ctx.globalAlpha = (near ? 0.7 : 0.32) + Math.abs(Math.sin(time * 8)) * 0.12;
+  ctx.translate((hold.cell.x + 0.5) * cell, (hold.cell.y + 0.5) * cell);
+  ctx.strokeStyle = "#ff8ea8";
+  ctx.lineWidth = near ? 2.5 : 1.5;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  ctx.arc(0, 0, cell * 0.32, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawBoard(ctx, state, look) {
   const width = ctx.canvas.clientWidth;
   const height = ctx.canvas.clientHeight;
   if (!width || !height) return;
   const cell = width / COLS;
+  const tint = BOARD_TINT[state.habitat] ?? BOARD_TINT.corn;
 
   ctx.clearRect(0, 0, width, height);
   const backdrop = ctx.createRadialGradient(width / 2, height * 0.45, width * 0.08, width / 2, height / 2, width * 0.72);
-  backdrop.addColorStop(0, "#163c2e");
-  backdrop.addColorStop(1, "#071510");
+  backdrop.addColorStop(0, tint[0]);
+  backdrop.addColorStop(1, tint[1]);
   roundRect(ctx, 0.5, 0.5, width - 1, height - 1, 18);
   ctx.fillStyle = backdrop;
   ctx.fill();
   ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(176, 255, 190, 0.28)";
+  ctx.strokeStyle = tint[2];
   ctx.stroke();
 
   ctx.save();
   roundRect(ctx, 0.5, 0.5, width - 1, height - 1, 18);
   ctx.clip();
-  ctx.strokeStyle = "rgba(180, 255, 190, 0.06)";
+  ctx.strokeStyle = tint[3];
   ctx.lineWidth = 1;
   for (let i = 1; i < COLS; i += 1) {
     ctx.beginPath();
@@ -474,6 +551,22 @@ export function drawBoard(ctx, state, look) {
     ctx.stroke();
   }
 
+  if (state.habitat === "garter") {
+    ctx.strokeStyle = "rgba(186, 236, 255, 0.14)";
+    ctx.lineWidth = 1.5;
+    for (let band = 0; band < 4; band += 1) {
+      ctx.beginPath();
+      const y = height * (0.18 + band * 0.2);
+      for (let x = 0; x <= width; x += 8) {
+        const wave = Math.sin(x * 0.05 + (state.elapsed || 0) * 2 + band) * 3;
+        if (x === 0) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
+      }
+      ctx.stroke();
+    }
+  }
+
+  for (const hold of state.junkHolds || []) drawJunkGhost(ctx, hold, cell, state.elapsed || 0);
   for (const food of state.foods) drawFood(ctx, food, cell, state.elapsed || 0, state.power?.type);
 
   if (state.snake.length) {

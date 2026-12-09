@@ -67,6 +67,24 @@ h2 { font-size: 22px; }
 
 .best strong { color: var(--lime); }
 
+.best-name {
+  width: 3.4em;
+  margin-left: 4px;
+  padding: 2px 4px;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.pill.streak {
+  background: #1d4a28;
+  color: #d8ffb0;
+}
+
 .tag, .rules, .hint {
   margin: 6px 0 0;
   line-height: 1.4;

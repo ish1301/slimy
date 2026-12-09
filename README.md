@@ -4,9 +4,9 @@ A snake game where you grow by eating animals and shrink by eating junk. Play it
 
 ## Play
 
-You start at length 4. Arrow keys or WASD steer. On a phone, swipe the board or use the pad. P or Escape pauses. The best score and your snake’s look stay in this browser.
+You start at length 4. Arrow keys or WASD steer. On a phone, swipe the board or use the pad. P or Escape pauses. The best score, a three-letter name, and your snake’s look stay in this browser.
 
-Mice, birds, and frogs grow you by 1 and add 10 points. A longer snake moves faster. Cold drinks, ice cream, and donuts shrink you by 1, cost 5 points, and start a 5 second shock. Junk food also vanishes and pops up somewhere else.
+Animals grow you by 1 and add 10 points. Each animal eaten in a row raises the next one, up to 5 times, until junk breaks the streak. Rabbits and bugs run away and grow you by 2. A longer snake moves faster. Cold drinks, ice cream, and donuts shrink you by 1, cost 5 points, and start a 5 second shock. Junk food vanishes, and a faint ring marks where it will return.
 
 Eating junk again while shock is still running ends the run, even if you are long. Shrinking below 3 ends it too. Biting your own body ends it. Walls wrap: you leave one side and come back on the other.
 
@@ -27,7 +27,7 @@ Orbs show up now and then. Only one is active at a time.
 
 ## Your snake
 
-On the start screen, pick Corn, Garter, Python, or King, or set your own body and mark colors. Patterns are saddles, stripes, blotches, speckles, and plain scales.
+On the start screen, pick Corn, Garter, Python, or King, or set your own body and mark colors. Patterns are saddles, stripes, blotches, speckles, and plain scales. The preset also changes the hunt: Corn keeps field animals, Garter is wetter and busier, Python chases larger prey while junk lingers, and King finds fewer animals while junk vanishes quickly. Custom colors hunt like Corn.
 
 ## Run it
 
