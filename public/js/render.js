@@ -1,4 +1,4 @@
-import { COLS, ROWS } from "./game.js?v=6";
+import { COLS, ROWS } from "./game.js?v=8";
 
 function parseColor(color) {
   if (color.startsWith("#")) {
@@ -135,7 +135,7 @@ function drawBlob(ctx, cx, cy, radius, angle, look, isHead, dir, index) {
   }
 }
 
-function drawFood(ctx, food, cell, time) {
+function drawFood(ctx, food, cell, time, power) {
   const cx = (food.x + 0.5) * cell;
   const cy = (food.y + 0.5) * cell;
   const pulse = 1 + Math.sin(time * 4 + food.x * 1.7) * 0.05;
@@ -148,10 +148,11 @@ function drawFood(ctx, food, cell, time) {
     radius *= 0.72 + 0.28 * Math.min(1, age / 0.2);
     if (food.ttl < 1.2) ctx.globalAlpha = 0.72 + 0.28 * Math.abs(Math.sin(time * 16));
   }
-  ctx.fillStyle = food.kind === "junk" ? "rgba(255, 45, 110, 0.34)" : "rgba(90, 200, 110, 0.28)";
+  const venom = food.kind === "junk" && power === "venom";
+  ctx.fillStyle = venom ? "rgba(180, 255, 70, 0.72)" : food.kind === "junk" ? "rgba(255, 45, 110, 0.34)" : "rgba(90, 200, 110, 0.28)";
   if (food.kind === "healthy" || food.kind === "junk") {
     ctx.beginPath();
-    ctx.arc(0, 0, radius * 1.28, 0, Math.PI * 2);
+    ctx.arc(0, 0, radius * (venom ? 1.6 : 1.28), 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = "rgba(0, 0, 0, 0.28)";
@@ -325,6 +326,10 @@ function drawPower(ctx, type, radius, time) {
     sprint: "#ffe14a",
     shield: "#8eb6ff",
     gobble: "#ffb15a",
+    venom: "#b6f25a",
+    lure: "#ff8ec8",
+    coil: "#d2b4ff",
+    molt: "#f0d2a0",
   };
   const color = colors[type] ?? "#ffffff";
   ctx.strokeStyle = color;
@@ -369,6 +374,44 @@ function drawPower(ctx, type, radius, time) {
     ctx.lineTo(radius * 0.1, 0);
     ctx.closePath();
     ctx.fill();
+  } else if (type === "venom") {
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.28, -radius * 0.42);
+    ctx.lineTo(-radius * 0.05, radius * 0.48);
+    ctx.lineTo(-radius * 0.42, radius * 0.02);
+    ctx.closePath();
+    ctx.moveTo(radius * 0.28, -radius * 0.42);
+    ctx.lineTo(radius * 0.05, radius * 0.48);
+    ctx.lineTo(radius * 0.42, radius * 0.02);
+    ctx.closePath();
+    ctx.fill();
+  } else if (type === "lure") {
+    ctx.beginPath();
+    ctx.arc(0, -radius * 0.02, radius * 0.32, Math.PI * 1.05, Math.PI * 1.95);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-radius * 0.3, -radius * 0.08);
+    ctx.lineTo(-radius * 0.3, radius * 0.38);
+    ctx.moveTo(radius * 0.3, -radius * 0.08);
+    ctx.lineTo(radius * 0.3, radius * 0.38);
+    ctx.stroke();
+  } else if (type === "coil") {
+    ctx.beginPath();
+    ctx.arc(0, radius * 0.05, radius * 0.32, 0.2, Math.PI * 1.65);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(radius * 0.18, -radius * 0.42);
+    ctx.lineTo(radius * 0.42, -radius * 0.02);
+    ctx.lineTo(radius * 0.02, -radius * 0.08);
+    ctx.closePath();
+    ctx.fill();
+  } else if (type === "molt") {
+    ctx.beginPath();
+    ctx.ellipse(-radius * 0.02, 0, radius * 0.42, radius * 0.24, -0.5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(radius * 0.08, radius * 0.02, radius * 0.22, radius * 0.1, -0.5, 0, Math.PI * 2);
+    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.arc(0, -radius * 0.12, radius * 0.28, Math.PI, 0);
@@ -431,10 +474,13 @@ export function drawBoard(ctx, state, look) {
     ctx.stroke();
   }
 
-  for (const food of state.foods) drawFood(ctx, food, cell, state.elapsed || 0);
+  for (const food of state.foods) drawFood(ctx, food, cell, state.elapsed || 0, state.power?.type);
 
   if (state.snake.length) {
-    const body = state.shock > 0 ? mix(look.body, "#ff6d8a", 0.28 + Math.sin(state.elapsed * 14) * 0.12) : look.body;
+    let body = look.body;
+    if (state.shock > 0) body = mix(look.body, "#ff6d8a", 0.28 + Math.sin(state.elapsed * 14) * 0.12);
+    else if (state.power?.type === "venom") body = mix(look.body, "#c6ff5a", 0.55);
+    else if (state.power?.type === "lure") body = mix(look.body, "#ff8ec8", 0.28);
     const painted = { ...look, body };
     ctx.lineCap = "round";
     ctx.lineJoin = "round";

@@ -182,6 +182,10 @@ input[type="color"] {
 .pill[data-type="sprint"] { background: #4d3d08; color: #ffe58a; }
 .pill[data-type="shield"] { background: #1c325f; color: #d5e3ff; }
 .pill[data-type="gobble"] { background: #4d2c08; color: #ffd7b0; }
+.pill[data-type="venom"] { background: #2d4a12; color: #dfffa8; }
+.pill[data-type="lure"] { background: #5a2344; color: #ffd0e6; }
+.pill[data-type="coil"] { background: #3a2a58; color: #e6d6ff; }
+.pill[data-type="molt"] { background: #4a3a22; color: #ffe6c2; }
 
 #board-wrap {
   position: relative;

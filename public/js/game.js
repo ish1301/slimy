@@ -9,7 +9,7 @@ export const CAUSES = {
 
 const HEALTHY = ["mouse", "bird", "frog"];
 const JUNK = ["drink", "icecream", "donut"];
-const POWERS = ["slip", "sprint", "shield", "gobble"];
+const POWERS = ["slip", "sprint", "shield", "gobble", "venom", "lure", "coil", "molt"];
 
 const SHOCK_SECONDS = 5;
 const POWER_SECONDS = 4.5;
@@ -140,7 +140,59 @@ export function createGame() {
 
   function maybeSpawnPower() {
     if (state.foods.some((food) => food.kind === "power")) return;
-    if (Math.random() < 0.12) spawn("power");
+    if (Math.random() < 0.18) spawn("power");
+  }
+
+  function wrappedStep(from, to, span) {
+    let delta = to - from;
+    if (delta > span / 2) delta -= span;
+    if (delta < -span / 2) delta += span;
+    return delta;
+  }
+
+  function reverseSnake() {
+    if (state.snake.length < 2) return;
+    const tail = state.snake[state.snake.length - 1];
+    const before = state.snake[state.snake.length - 2];
+    const dx = wrappedStep(before.x, tail.x, COLS);
+    const dy = wrappedStep(before.y, tail.y, ROWS);
+    state.snake.reverse();
+    if (Math.abs(dx) + Math.abs(dy) === 1) state.dir = { x: dx, y: dy };
+    state.queued = null;
+  }
+
+  function lureFoods() {
+    if (state.power?.type !== "lure") return;
+    const head = state.snake[0];
+    const occupied = new Set();
+    for (const segment of state.snake) occupied.add(`${segment.x},${segment.y}`);
+    for (const food of state.foods) {
+      if (food.kind !== "healthy") occupied.add(`${food.x},${food.y}`);
+    }
+    for (const food of state.foods) {
+      if (food.kind !== "healthy") continue;
+      const dx = wrappedStep(food.x, head.x, COLS);
+      const dy = wrappedStep(food.y, head.y, ROWS);
+      const steps = [];
+      if (Math.abs(dx) >= Math.abs(dy) && dx !== 0) {
+        steps.push({ x: Math.sign(dx), y: 0 });
+        if (dy !== 0) steps.push({ x: 0, y: Math.sign(dy) });
+      } else if (dy !== 0) {
+        steps.push({ x: 0, y: Math.sign(dy) });
+        if (dx !== 0) steps.push({ x: Math.sign(dx), y: 0 });
+      }
+      for (const move of steps) {
+        const nx = (food.x + move.x + COLS) % COLS;
+        const ny = (food.y + move.y + ROWS) % ROWS;
+        const key = `${nx},${ny}`;
+        if (occupied.has(key)) continue;
+        occupied.delete(`${food.x},${food.y}`);
+        food.x = nx;
+        food.y = ny;
+        occupied.add(key);
+        break;
+      }
+    }
   }
 
   function tickInterval() {
@@ -156,7 +208,19 @@ export function createGame() {
   }
 
   function armPower(type) {
-    if (type === "shield" || type === "gobble") {
+    if (type === "coil") {
+      reverseSnake();
+      state.power = { type, time: 1.2 };
+      return;
+    }
+    if (type === "molt") {
+      state.shock = 0;
+      state.growQueue += 1;
+      state.score += 10;
+      state.power = { type, time: 1.2 };
+      return;
+    }
+    if (type === "shield" || type === "gobble" || type === "venom") {
       state.power = { type, time: null };
       return;
     }
@@ -172,6 +236,13 @@ export function createGame() {
   }
 
   function resolveJunk() {
+    if (state.power?.type === "venom") {
+      state.power = null;
+      state.shock = 0;
+      state.growQueue += 1;
+      state.score += 15;
+      return;
+    }
     const shielded = state.power?.type === "shield";
     if (shielded) {
       state.power = null;
@@ -202,6 +273,8 @@ export function createGame() {
       state.dir = nextDir;
     }
     state.queued = null;
+
+    lureFoods();
 
     const head = state.snake[0];
     const next = {

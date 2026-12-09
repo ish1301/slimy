@@ -1,6 +1,6 @@
-import { CAUSES, COLS, ROWS, createGame } from "./game.js?v=6";
+import { CAUSES, COLS, ROWS, createGame } from "./game.js?v=8";
 import { attachInput } from "./input.js";
-import { drawBoard, drawPreview } from "./render.js?v=6";
+import { drawBoard, drawPreview } from "./render.js?v=8";
 
 const LOOK_KEY = "slimy-look-v2";
 const BEST_KEY = "slimy-best";
@@ -20,7 +20,16 @@ const STYLE_ALIASES = {
   belly: "speckles",
   solid: "scales",
 };
-const POWER_NAMES = { slip: "Slip", sprint: "Sprint", shield: "Shield", gobble: "Gobble" };
+const POWER_NAMES = {
+  slip: "Slip",
+  sprint: "Sprint",
+  shield: "Shield",
+  gobble: "Gobble",
+  venom: "Venom",
+  lure: "Lure",
+  coil: "Coil",
+  molt: "Molt",
+};
 
 const game = createGame();
 let look = loadLook();
