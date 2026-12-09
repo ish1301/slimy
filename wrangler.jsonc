@@ -1,0 +1,13 @@
+{
+  "name": "slimy",
+  "compatibility_date": "2026-12-08",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    {
+      "pattern": "slimy.quizprint.ca",
+      "custom_domain": true
+    }
+  ]
+}
