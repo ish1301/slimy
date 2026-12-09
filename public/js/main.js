@@ -33,7 +33,7 @@ const POWER_NAMES = {
 };
 
 const HABITAT_NOTES = {
-  corn: "Corn hunts field mice and frogs. Rabbits and bugs run.",
+  corn: "Corn hunts field mice and frogs..",
   garter: "Garter hunts a wetter board, with more frogs, birds, and bugs.",
   python: "Python hunts larger prey. Junk stays put longer.",
   king: "King finds fewer animals. Junk vanishes quickly.",

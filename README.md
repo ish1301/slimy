@@ -6,7 +6,7 @@ A snake game where you grow by eating animals and shrink by eating junk. Play it
 
 You start at length 4. Arrow keys or WASD steer. On a phone, swipe the board or use the pad. P or Escape pauses. The best score, a three-letter name, and your snake’s look stay in this browser.
 
-Animals grow you by 1 and add 10 points. Each animal eaten in a row raises the next one, up to 5 times, until junk breaks the streak. Rabbits and bugs run away and grow you by 2. A longer snake moves faster. Cold drinks, ice cream, and donuts shrink you by 1, cost 5 points, and start a 5 second shock. Junk food vanishes, and a faint ring marks where it will return.
+Animals grow you by 1 and add 10 points. Each animal eaten in a row raises the next one, up to 5 times, until junk breaks the streak. Rabbits and bugs grow you by 2 and score double. A longer snake moves faster. Cold drinks, ice cream, and donuts shrink you by 1, cost 5 points, and start a 5 second shock. Junk food vanishes, and a faint ring marks where it will return.
 
 Eating junk again while shock is still running ends the run, even if you are long. Shrinking below 3 ends it too. Biting your own body ends it. Walls wrap: you leave one side and come back on the other.
 
